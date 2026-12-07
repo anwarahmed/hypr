@@ -7,3 +7,6 @@ shaders/*
 
 # Claude
 .claude
+
+# Omarchy backups (monitors.lua.bak.<time>, omarchy refresh); git history has the old content
+*.bak.*

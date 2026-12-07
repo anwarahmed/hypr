@@ -23,12 +23,10 @@ processes, not by Hyprland.
 `main` is shared across machines. Anything machine-specific is selected at
 load time rather than branched, so there is only one branch to maintain.
 
-Display scaling is keyed on the hardware in `monitors.lua`; machines that
-aren't listed there fall back to Omarchy's stock values. To add one:
-
-```sh
-cat /sys/class/dmi/id/product_version   # the key to add to `machines`
-```
+Display scaling is not in this repository. Set it once per machine from the
+monitor panel in the Omarchy bar (or `SUPER+SLASH`), which saves it for each
+physical monitor in `~/.local/state/omarchy/monitors/settings`. `monitors.lua`
+is kept as Omarchy's stock template, for what the panel can't set.
 
 ## Branches
 

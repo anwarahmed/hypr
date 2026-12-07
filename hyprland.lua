@@ -9,6 +9,12 @@ dofile((os.getenv("OMARCHY_PATH") or "/usr/share/omarchy") .. "/default/hypr/boo
 -- Or disable only bindings for Omarchy's preinstalled apps/web apps while
 -- keeping core window-manager bindings:
 -- omarchy_preinstalled_bindings = false
+--
+-- Disable Omarchy's default touchpad gestures. Add your own in hypr/input.lua.
+-- CHANGED: switched on. input.lua's four-finger workspace swipe collides with
+-- Omarchy's four-finger left/right (Hyprland rejects a second gesture on the
+-- same fingers and direction), and the swipe wins. Omarchy 4.6 set this.
+omarchy_default_gestures = false
 
 -- Load Omarchy defaults.
 require("default.hypr.omarchy")

@@ -79,8 +79,7 @@ Omarchy migrated Hyprland config from `.conf` to Lua. **Hyprland loads `hyprland
 
 ```lua
 hl.config({ input = { repeat_delay = 300, touchpad = { natural_scroll = true } } })
-hl.monitor({ output = "eDP-1", mode = "preferred", position = "auto", scale = 1.25 })
-hl.env("GDK_SCALE", "1")
+hl.monitor({ output = "DP-2", mode = "2560x1440@144", position = "auto", scale = 1.5 })
 hl.gesture({ fingers = 4, direction = "horizontal", action = "workspace" })
 hl.unbind("SUPER + W")
 
@@ -107,18 +106,18 @@ These are deliberate. Follow them or state why not.
 
 **Comment every override with what changed and why,** including the stock value it replaces. Files here are read months apart; `-- CHANGED: 250 (default) -> 300` answers the question the diff cannot.
 
-**Machine differences are resolved at load time, not by branching.** `monitors.lua` keys off `/sys/class/dmi/id/product_version` so one branch serves every machine — but it must do so within the parsing contract below. Use `product_version` (`ThinkPad L14 Gen 1`) over `product_name` (`20U2S20B00`) — readable, and matches any unit of the model.
+**Machine differences are resolved at load time, not by branching.** One branch serves every machine. There is no per-machine logic in the repo right now; if some becomes necessary, key it off `/sys/class/dmi/id/product_version` — prefer `product_version` (`ThinkPad L14 Gen 1`) over `product_name` (`20U2S20B00`): readable, and matches any unit of the model.
+
+**Display scaling lives in Omarchy's monitor panel, not in this repo.** Since Omarchy 4.6, the monitor panel in the bar (and `SUPER+SLASH`, which is `omarchy hyprland monitor scaling`) saves each physical monitor's mode, position, scale and rotation to `~/.local/state/omarchy/monitors/settings` — machine-local, untracked — and `default/hypr/monitor-settings.lua` applies them *after* `monitors.lua`, so they win. Once a scale is saved there, the panel also sets `GDK_SCALE` to the lowest monitor scale, rounded. `monitors.lua` is therefore kept **byte-identical to Omarchy's template** (`/usr/share/omarchy/config/hypr/monitors.lua`); it is only for what the panel can't do (a disabled phantom output, 10-bit, VRR, unlisted modes). This was a deliberate choice on 2026-12-07, replacing an earlier `monitors.lua` that pinned the ThinkPad to 1.25 and `GDK_SCALE` to 1 on every machine (last version: `b3fd6e4`). The panel was left on (`omarchy_monitor_panel_settings` is not set to `false`) in exchange for scaling no longer being in git.
+
+- A new machine starts at Omarchy's defaults (scale `"auto"`, `GDK_SCALE` 2) until its scale is set once in its panel. The ThinkPad (`LG Display 0x062C`) has 1.25 saved there.
+- To undo a panel choice, delete that monitor's line from the settings file and `hyprctl reload`.
+
+**Omarchy's touchpad gestures are switched off** with `omarchy_default_gestures = false` in `hyprland.lua` (Omarchy 4.6 added it, and it was kept). Omarchy's defaults (`default/hypr/gestures.lua`) put move-window-to-workspace on four-finger left/right, which collides with `input.lua`'s four-finger workspace swipe — Hyprland rejects a second gesture on the same fingers and direction — and the swipe was preferred over the whole default set.
 
 ## Gotchas
 
-**`monitors.lua` is parsed and rewritten by shell scripts — it is not free-form Lua.** This is the single easiest way to break this repo, and it fails *silently*.
-
-- `omarchy-hyprland-monitor-scaling` (`SUPER+SLASH`) gates on `grep -q '^local omarchy_monitor_scale = '` and then `sed -i` rewrites that line and `^local omarchy_gdk_scale = `. Both must sit at **column 0** with a lone literal.
-- `omarchy-hyprland-monitor-clamshell` runs at **every startup** and on lid events. It reads the catch-all `hl.monitor` rule's `scale`, and resolves a bare identifier there by finding its `local <name> = <literal>` line. Anything it cannot evaluate — a table lookup like `machine.monitor_scale`, or even `1080 / 720` — fails validation and it falls back to scale **2**.
-
-So keep the shipped shape: two column-0 `local` lines holding literals, and `scale = omarchy_monitor_scale` as a bare identifier. Put per-machine logic *after* those lines, reassigning the variables; the scripts only ever read the first match. The literals must be **this** machine's values, since the scripts run here.
-
-**A config that reloads correctly can still be broken at startup.** `hyprctl reload` is pure Lua and never runs the shell scripts above, so it happily showed `scale: 1.25` while a real login produced `scale: 2` and a giant desktop. To test the startup path without logging out, run the script directly:
+**If a scale is ever written into `monitors.lua`, keep it a literal.** `omarchy-hyprland-monitor-clamshell` runs at **every startup** and on lid events, and reads the catch-all `hl.monitor` rule's `scale`; it resolves a bare identifier there through its `local <name> = <literal>` line. Anything it cannot evaluate — a table lookup like `machine.monitor_scale`, or even `1080 / 720` — fails validation and it falls back to scale **2**. `hyprctl reload` never runs that script, so a config that reloads fine can still come up at 2x after a real login. Test the startup path without logging out:
 
 ```sh
 omarchy-hyprland-monitor-clamshell && hyprctl monitors | grep scale

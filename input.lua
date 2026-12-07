@@ -51,8 +51,11 @@ hl.config({
 })
 
 -- ADDED (not an Omarchy default): four-finger horizontal swipe changes
--- workspaces. Omarchy ships no gesture bindings at all, and its scaffolding
--- suggests three fingers -- this uses four, as in the old input.conf.
+-- workspaces, dragging the workspace along under the fingers, as in the old
+-- input.conf. Omarchy 4.6 ships its own gestures (default/hypr/gestures.lua:
+-- three-finger workspace/console/menu, four-finger move-window/fullscreen);
+-- they are all switched off by omarchy_default_gestures = false in
+-- hyprland.lua, since its four-finger left/right would collide with this.
 -- See https://wiki.hypr.land/Configuring/Advanced-and-Cool/Gestures/
 hl.gesture({ fingers = 4, direction = "horizontal", action = "workspace" })
 
